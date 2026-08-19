@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OptiScan - Authentication Portal</title>
+    <style>
+        /* Force explicit white background theme match */
+        html, body {
+            background: #ffffff !important;
+            color: #1f2937;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 420px;
+            padding: 2.5rem 2rem;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e5e7eb;
+            margin: 1rem;
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .auth-header h1 {
+            color: #800020;
+            margin: 0 0 0.5rem 0;
+            font-size: 2rem;
+        }
+
+        .auth-header p {
+            color: #6b7280;
+            margin: 0;
+            font-size: 0.95rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            position: relative;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #374151;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 0.65rem 2.5rem 0.65rem 0.75rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            outline: none;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: #800020;
+        }
+
+        .field-hint {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-top: -0.3rem;
+        }
+
+        /* Password Toggle Button Design styling */
+        .password-toggle {
+            position: absolute;
+            right: 10px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #6b7280;
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 4px;
+            user-select: none;
+        }
+
+        .file-upload-box {
+            border: 2px dashed #cbd5e1;
+            padding: 1rem;
+            border-radius: 6px;
+            text-align: center;
+            background: #f9fafb;
+            cursor: pointer;
+        }
+
+        .auth-btn {
+            width: 100%;
+            padding: 0.75rem;
+            background: #800020;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 0.5rem;
+            transition: background 0.2s;
+        }
+
+        .auth-btn:hover {
+            background: #600018;
+        }
+
+        .auth-btn.secondary {
+            background: #f3f4f6;
+            color: #374151;
+            border: 1px solid #d1d5db;
+            margin-top: 0.75rem;
+        }
+
+        .auth-btn.secondary:hover {
+            background: #e5e7eb;
+        }
+
+        .toggle-link {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.9rem;
+            color: #4b5563;
+        }
+
+        .toggle-link a {
+            color: #800020;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        
+        .toggle-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="auth-container">
+        <div class="auth-header">
+            <h1 id="portalTitle">OptiScan</h1>
+            <p id="portalSubtitle">Create your account</p>
+        </div>
+
+        <form id="authForm" novalidate>
+            <div class="form-group" id="nameField">
+                <label for="regName">Full Name</label>
+                <div class="input-wrapper">
+                    <input type="text" id="regName" placeholder="Juan Dela Cruz">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="authEmail">Email Address</label>
+                <div class="input-wrapper">
+                    <input type="email" id="authEmail" placeholder="name@example.com" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="authPassword">Password</label>
+                <div class="input-wrapper">
+                    <input type="password" id="authPassword" placeholder="••••••••" required>
+                    <button type="button" id="passwordToggleBtn" class="password-toggle">Show</button>
+                </div>
+            </div>
+
+            <div class="form-group" id="roleField">
+                <label for="authRole">Account Classification</label>
+                <select id="authRole">
+                    <option value="patient">Patient (Standard Access)</option>
+                    <option value="medical-professional">Medical Professional (Qualified Diagnosis Access)</option>
+                    <option value="admin">Admin (Administrative Access)</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="qualificationsGroup" style="display: none;">
+                <label for="medicalQualifications">Professional Qualifications / Specialty</label>
+                <input type="text" id="medicalQualifications" placeholder="e.g. Ophthalmology, Optometrist, 8 years experience">
+                <div class="field-hint">Medical professionals must submit a recognized specialty or certification to access diagnosis tools.</div>
+            </div>
+
+            <!-- Dynamic Verification Field Block for Medical Staff -->
+            <div class="form-group" id="licenseUploadGroup" style="display: none;">
+                <label for="licenseFile">PRC Professional License Photo</label>
+                <div class="file-upload-box" onclick="document.getElementById('licenseFile').click()">
+                    <span id="uploadLabelText" style="font-size: 0.85rem; color: #6b7280;">Click to upload ID image file...</span>
+                    <input type="file" id="licenseFile" accept="image/*" style="display: none;" required>
+                </div>
+            </div>
+
+            <button type="submit" class="auth-btn" id="submitBtn">Sign Up</button>
+        </form>
+
+        <button type="button" class="auth-btn secondary" id="guestAccessBtn">Continue as Guest</button>
+
+        <div class="toggle-link">
+            <span id="toggleText">Already have an account? </span>
+            <a href="#" id="toggleViewLink">Log In</a>
+        </div>
+        <div class="toggle-link" id="forgotPasswordBlock" style="margin-top: 0.8rem; display: none;">
+            <a href="#" id="forgotPasswordLink">Forgot Password?</a>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            let isSignUpView = true;
+            const authForm = document.getElementById('authForm');
+            const portalTitle = document.getElementById('portalTitle');
+            const portalSubtitle = document.getElementById('portalSubtitle');
+            const nameField = document.getElementById('nameField');
+            const roleField = document.getElementById('roleField');
+            const qualificationsGroup = document.getElementById('qualificationsGroup');
+            const licenseUploadGroup = document.getElementById('licenseUploadGroup');
+            const licenseFileInput = document.getElementById('licenseFile');
+            const uploadLabelText = document.getElementById('uploadLabelText');
+            const submitBtn = document.getElementById('submitBtn');
+            const toggleViewLink = document.getElementById('toggleViewLink');
+            const toggleText = document.getElementById('toggleText');
+            const forgotPasswordLink = document.getElementById('forgotPasswordLink');
+            const forgotPasswordBlock = document.getElementById('forgotPasswordBlock');
+            const passwordInput = document.getElementById('authPassword');
+            const passwordToggleBtn = document.getElementById('passwordToggleBtn');
+            const guestAccessBtn = document.getElementById('guestAccessBtn');
+
+            let uploadedLicenseBase64 = null;
+
+            // Password Visibility Toggle Logic Switch
+            passwordToggleBtn.addEventListener('click', function() {
+                if (passwordInput.type === 'password') {
+                    passwordInput.type = 'text';
+                    passwordToggleBtn.textContent = 'Hide';
+                } else {
+                    passwordInput.type = 'password';
+                    passwordToggleBtn.textContent = 'Show';
+                }
+            });
+
+            // Handle Dynamic Field Conversions based on Selection
+            document.getElementById('authRole').addEventListener('change', function(e) {
+                const isProfessionalRole = e.target.value === 'medical-professional';
+                if(isProfessionalRole && isSignUpView) {
+                    qualificationsGroup.style.display = 'flex';
+                    licenseUploadGroup.style.display = 'flex';
+                } else {
+                    qualificationsGroup.style.display = 'none';
+                    licenseUploadGroup.style.display = 'none';
+                }
+            });
+
+            // Parse image content directly inside sandbox space securely
+            licenseFileInput.addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    uploadLabelText.textContent = `Selected: ${file.name}`;
+                    const reader = new FileReader();
+                    reader.onload = function(evt) {
+                        uploadedLicenseBase64 = evt.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Toggle logic between Sign In and Sign Up view modes
+            forgotPasswordLink.addEventListener('click', async function(e) {
+                e.preventDefault();
+                const email = window.prompt('Enter the email linked to your account to request a password reset:');
+                if (!email || !email.trim()) return;
+                try {
+                    const response = await postJson('/api/request-password-reset', { email: email.trim() });
+                    alert(response.emailSent ? 'Password reset email sent successfully.' : 'Password reset requested. Configure SMTP to send the actual email in production.');
+                } catch (error) {
+                    alert(error.message || 'Unable to request a password reset right now.');
+                }
+            });
+
+            toggleViewLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                isSignUpView = !isSignUpView;
+                authForm.reset();
+                uploadedLicenseBase64 = null;
+                uploadLabelText.textContent = "Click to upload ID image file...";
+                passwordInput.type = 'password';
+                passwordToggleBtn.textContent = 'Show';
+                forgotPasswordBlock.style.display = isSignUpView ? 'none' : 'block';
+                
+                if(isSignUpView) {
+                    portalTitle.textContent = "OptiScan Hub";
+                    portalSubtitle.textContent = "Create your universal health track instance";
+                    nameField.style.display = 'flex';
+                    roleField.style.display = 'flex';
+                    qualificationsGroup.style.display = document.getElementById('authRole').value === 'medical-professional' ? 'flex' : 'none';
+                    licenseUploadGroup.style.display = document.getElementById('authRole').value === 'medical-professional' ? 'flex' : 'none';
+                    submitBtn.textContent = "Sign Up";
+                    toggleText.textContent = "Already have an account? ";
+                    toggleViewLink.textContent = "Log In";
+                } else {
+                    portalTitle.textContent = "Welcome Back";
+                    portalSubtitle.textContent = "Secure operational login access point";
+                    nameField.style.display = 'none';
+                    roleField.style.display = 'none';
+                    qualificationsGroup.style.display = 'none';
+                    licenseUploadGroup.style.display = 'none';
+                    submitBtn.textContent = "Log In";
+                    toggleText.textContent = "Need a clinical account? ";
+                    toggleViewLink.textContent = "Sign Up";
+                }
+            });
+
+            guestAccessBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                const guestSession = {
+                    name: 'Guest',
+                    email: 'guest@local',
+                    role: 'patient',
+                    guest: true,
+                    registeredAt: Date.now()
+                };
+                localStorage.setItem('optiScanCurrentUser', JSON.stringify(guestSession));
+                window.location.href = 'dashboard.html?role=patient&name=Guest';
+            });
+
+            function getStoredAccounts() {
+                try {
+                    const stored = JSON.parse(localStorage.getItem('optiScanUsers') || '[]');
+                    return Array.isArray(stored) ? stored : [];
+                } catch (error) {
+                    return [];
+                }
+            }
+
+            function saveStoredAccounts(accounts) {
+                localStorage.setItem('optiScanUsers', JSON.stringify(accounts));
+            }
+
+            async function postJson(url, payload) {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.error || 'Request failed.');
+                }
+                return data;
+            }
+
+            function hashPassword(password) {
+                const encoder = new TextEncoder();
+                const data = encoder.encode(password);
+                return crypto.subtle.digest('SHA-256', data).then(buffer => {
+                    let binary = '';
+                    const bytes = new Uint8Array(buffer);
+                    bytes.forEach(byte => binary += String.fromCharCode(byte));
+                    return btoa(binary);
+                });
+            }
+
+            async function fallbackRegister(payload) {
+                const users = getStoredAccounts();
+                const email = String(payload.email || '').trim().toLowerCase();
+                const password = String(payload.password || '').trim();
+                const role = String(payload.role || 'patient').trim();
+                const qualifications = String(payload.qualifications || '').trim();
+                const licenseImage = payload.licenseImage || null;
+
+                if (!email || !password) {
+                    throw new Error('Please complete all credential fields.');
+                }
+                if (users.some(user => (user.email || '').toLowerCase() === email)) {
+                    throw new Error('An account with this email already exists.');
+                }
+                if (role === 'medical-professional' && (!qualifications || !licenseImage)) {
+                    throw new Error('Medical professionals must submit qualifications and a license image.');
+                }
+
+                const hashedPassword = await hashPassword(password);
+                const newUser = {
+                    name: String(payload.name || '').trim(),
+                    email,
+                    password: hashedPassword,
+                    role,
+                    active: true,
+                    isQualified: role === 'medical-professional',
+                    qualifications: role === 'medical-professional' ? qualifications : '',
+                    registeredAt: Date.now()
+                };
+
+                users.unshift(newUser);
+                saveStoredAccounts(users);
+                return { ok: true, message: 'Registration successful.', user: newUser };
+            }
+
+            async function fallbackLogin(payload) {
+                const users = getStoredAccounts();
+                const email = String(payload.email || '').trim().toLowerCase();
+                const password = String(payload.password || '').trim();
+                const hashedPassword = await hashPassword(password);
+
+                const match = users.find(user => (user.email || '').toLowerCase() === email && (user.password || '') === hashedPassword);
+                if (!match) {
+                    throw new Error('Incorrect email or password.');
+                }
+
+                return { ok: true, user: match };
+            }
+
+            async function refreshAccountCache() {
+                try {
+                    const response = await fetch('/api/accounts', { credentials: 'include' });
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    if (Array.isArray(data.users)) {
+                        localStorage.setItem('optiScanUsers', JSON.stringify(data.users));
+                    }
+                    if (Array.isArray(data.pending)) {
+                        localStorage.setItem('optiScanPendingRegistrations', JSON.stringify(data.pending));
+                    }
+                } catch (error) {
+                    const storedUsers = JSON.parse(localStorage.getItem('optiScanUsers') || '[]');
+                    if (!Array.isArray(storedUsers) || storedUsers.length === 0) {
+                        localStorage.setItem('optiScanUsers', JSON.stringify([]));
+                    }
+                }
+            }
+
+            // Master Submission Flow Routing Validation Rules
+            authForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const email = document.getElementById('authEmail').value.trim();
+                const password = passwordInput.value.trim();
+
+                if(!email || !password) {
+                    alert('Please complete all credential fields.');
+                    return;
+                }
+
+                if(isSignUpView) {
+                    const name = document.getElementById('regName').value.trim();
+                    const role = document.getElementById('authRole').value;
+                    const qualifications = document.getElementById('medicalQualifications').value.trim();
+
+                    if(!name) { alert('Name definition field required.'); return; }
+
+                    try {
+                        let result;
+                        try {
+                            result = await postJson('/api/register', {
+                                name,
+                                email,
+                                password,
+                                role,
+                                qualifications,
+                                licenseImage: uploadedLicenseBase64
+                            });
+                        } catch (error) {
+                            result = await fallbackRegister({ name, email, password, role, qualifications, licenseImage: uploadedLicenseBase64 });
+                        }
+                        await refreshAccountCache();
+                        const accountCache = JSON.parse(localStorage.getItem('optiScanUsers') || '[]');
+                        const normalizedCache = Array.isArray(accountCache) ? accountCache : [];
+                        const newUserRecord = {
+                            name,
+                            email,
+                            password,
+                            role,
+                            qualifications,
+                            isQualified: role === 'medical-professional',
+                            active: true,
+                            registeredAt: Date.now()
+                        };
+                        if (!normalizedCache.some(user => (user.email || '').toLowerCase() === email.toLowerCase())) {
+                            normalizedCache.unshift(newUserRecord);
+                            localStorage.setItem('optiScanUsers', JSON.stringify(normalizedCache));
+                        }
+
+                        if (role === 'medical-professional') {
+                            alert('Application logged successfully. Admin verification control dashboard approval required before direct login.');
+                            toggleViewLink.click();
+                        } else {
+                            alert('Registration complete! Proceeding to operational verification login entry.');
+                            toggleViewLink.click();
+                        }
+                    } catch (error) {
+                        alert(error.message);
+                    }
+                } else {
+                    try {
+                        let result;
+                        try {
+                            result = await postJson('/api/login', { email, password });
+                        } catch (error) {
+                            result = await fallbackLogin({ email, password });
+                        }
+                        await refreshAccountCache();
+                        const accountCache = JSON.parse(localStorage.getItem('optiScanUsers') || '[]');
+                        const normalizedCache = Array.isArray(accountCache) ? accountCache : [];
+                        if (!normalizedCache.some(user => (user.email || '').toLowerCase() === (result.user.email || '').toLowerCase())) {
+                            normalizedCache.unshift(result.user);
+                            localStorage.setItem('optiScanUsers', JSON.stringify(normalizedCache));
+                        }
+                        localStorage.setItem('optiScanCurrentUser', JSON.stringify(result.user));
+                        const user = result.user;
+                        window.location.href = `dashboard.html?role=${user.role}&name=${encodeURIComponent(user.name)}`;
+                    } catch (error) {
+                        alert(error.message);
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
